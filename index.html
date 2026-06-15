@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ParvuLog — Bitácora de Aula</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --rose:    #e07a5f;
+      --rose-lt: #f2a490;
+      --amber:   #f4a261;
+      --sun:     #f9c74f;
+      --sage:    #81b29a;
+      --sky:     #5fa8d3;
+      --sky-lt:  #a8d5f0;
+      --cream:   #fdf6ee;
+      --parchment: #f5ebe0;
+      --ink:     #3d2b1f;
+      --muted:   #8a7060;
+      --border:  #e8d8cc;
+      --white:   #ffffff;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(160deg, #fce4d6 0%, #fdf0e2 40%, #e8f4f0 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      width: 100%; max-width: 800px;
+      padding: 32px 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, var(--rose), var(--amber));
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 4px 16px rgba(224,122,95,0.35);
+    }
+    .brand-text h1 {
+      font-family: 'Lora', serif;
+      font-size: 26px; font-weight: 600;
+      color: var(--ink); letter-spacing: -0.3px; line-height: 1;
+    }
+    .brand-text p {
+      font-size: 11px; color: var(--rose);
+      font-weight: 700; letter-spacing: 1.8px;
+      text-transform: uppercase; margin-top: 3px;
+    }
+    .byline { font-size: 11px; color: var(--muted); font-style: italic; font-family: 'Lora', serif; }
+
+    /* ── CARD ── */
+    .card {
+      width: 100%; max-width: 800px;
+      background: var(--white);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(61,43,31,0.12);
+    }
+
+    /* ── TOP BAR ── */
+    .top-bar {
+      background: var(--parchment);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .top-bar label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+    }
+    .top-bar select, .top-bar input[type="text"] {
+      flex: 1; min-width: 160px;
+      padding: 9px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px; font-family: 'Nunito', sans-serif;
+      color: var(--ink); background: var(--white);
+      transition: border-color 0.2s;
+    }
+    .top-bar select {
+      cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23e07a5f' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px;
+    }
+    .top-bar select:focus, .top-bar input:focus { outline: none; border-color: var(--rose); }
+
+    /* date chip */
+    .date-chip {
+      background: var(--rose); color: var(--white);
+      border-radius: 8px; padding: 7px 14px;
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+
+    /* ── ACTIVITY TYPE PILLS ── */
+    .activity-strip {
+      background: var(--cream);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .activity-strip label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+      margin-right: 4px;
+    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 6px 14px; border-radius: 100px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      border: 2px solid transparent;
+      background: var(--white); color: var(--muted);
+      border-color: var(--border);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .pill:hover { border-color: var(--rose); color: var(--rose); }
+    .pill.active { background: var(--rose); color: var(--white); border-color: var(--rose); }
+    .pill[data-cat="exploración"].active    { background: var(--amber);  border-color: var(--amber); }
+    .pill[data-cat="arte"].active           { background: #c77dff;       border-color: #c77dff; }
+    .pill[data-cat="motricidad"].active     { background: var(--sage);   border-color: var(--sage); }
+    .pill[data-cat="lenguaje"].active       { background: var(--sky);    border-color: var(--sky); }
+    .pill[data-cat="matemática"].active     { background: var(--sun);    border-color: #d4a00a; color: var(--ink); }
+    .pill[data-cat="socioafectivo"].active  { background: #f08080;       border-color: #f08080; }
+    .pill[data-cat="rutina"].active         { background: #a8c69f;       border-color: #a8c69f; color: var(--ink); }
+    .pill[data-cat="otro"].active           { background: var(--muted);  border-color: var(--muted); }
+
+    /* ── MIC SECTION ── */
+    .mic-section {
+      padding: 32px 28px 24px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 18px;
+      background: linear-gradient(180deg, #fffaf6 0%, var(--white) 100%);
+    }
+    .mic-ring { position: relative; width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; }
+    .mic-ring svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .mic-btn {
+      width: 80px; height: 80px; border-radius: 50%; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px;
+      background: linear-gradient(135deg, var(--rose), var(--amber));
+      box-shadow: 0 8px 24px rgba(224,122,95,0.42);
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative; z-index: 1;
+    }
+    .mic-btn:hover { transform: scale(1.05); }
+    .mic-btn:active { transform: scale(0.97); }
+    .mic-btn.recording {
+      background: linear-gradient(135deg, #e63946, #ff6b6b);
+      box-shadow: 0 8px 24px rgba(230,57,70,0.45);
+    }
+    .mic-btn.recording svg { animation: pulse-icon 1.2s ease-in-out infinite; }
+    @keyframes pulse-icon { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+    .ring-path {
+      stroke: var(--rose); stroke-width: 3; fill: none;
+      stroke-dasharray: 283; stroke-dashoffset: 283;
+      transform-origin: center; transform: rotate(-90deg);
+      transition: stroke-dashoffset 0.3s;
+    }
+    .recording .ring-path {
+      animation: spin-ring 2s linear infinite;
+      stroke-dashoffset: 70; stroke: #e63946;
+    }
+    @keyframes spin-ring { from{transform:rotate(-90deg)} to{transform:rotate(270deg)} }
+    .mic-status { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .mic-status.active { color: #e63946; }
+    #recordTimer { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .wave { display: flex; align-items: flex-end; gap: 4px; height: 28px; opacity: 0; transition: opacity 0.3s; }
+    .wave.show { opacity: 1; }
+    .wave span { width: 4px; border-radius: 2px; background: var(--rose); animation: wave-bar 0.8s ease-in-out infinite; }
+    .wave.show.rec span { background: #e63946; }
+    .wave span:nth-child(1){height:8px;animation-delay:0s}
+    .wave span:nth-child(2){height:16px;animation-delay:0.1s}
+    .wave span:nth-child(3){height:24px;animation-delay:0.2s}
+    .wave span:nth-child(4){height:18px;animation-delay:0.3s}
+    .wave span:nth-child(5){height:10px;animation-delay:0.4s}
+    .wave span:nth-child(6){height:20px;animation-delay:0.15s}
+    .wave span:nth-child(7){height:14px;animation-delay:0.25s}
+    @keyframes wave-bar { 0%,100%{transform:scaleY(0.4)} 50%{transform:scaleY(1)} }
+
+    /* ── TRANSCRIPT ── */
+    .transcript-section { padding: 0 28px 24px; }
+    .transcript-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .transcript-header span { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; }
+    .transcript-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      padding: 7px 14px; border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--white); font-size: 12px; font-weight: 700;
+      color: var(--ink); cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+      font-family: 'Nunito', sans-serif;
+    }
+    .btn-sm:hover { background: var(--parchment); border-color: var(--rose); }
+    .btn-sm.primary { background: var(--rose); border-color: var(--rose); color: var(--white); }
+    .btn-sm.primary:hover { background: var(--rose-lt); border-color: var(--rose-lt); }
+    .btn-sm.danger { color: #e63946; border-color: #fcc; }
+    .btn-sm.danger:hover { background: #fff0f1; border-color: #e63946; }
+    .btn-sm.sage { background: var(--sage); border-color: var(--sage); color: var(--white); }
+    .btn-sm.sage:hover { background: #6fa088; border-color: #6fa088; }
+
+    #transcriptBox {
+      width: 100%; min-height: 160px; max-height: 360px; overflow-y: auto;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 14px 16px;
+      font-family: 'Nunito', sans-serif; font-size: 15px; line-height: 1.7;
+      color: var(--ink); resize: vertical; outline: none;
+      transition: border-color 0.2s;
+    }
+    #transcriptBox:focus { border-color: var(--rose); }
+    .interim { color: var(--amber); font-style: italic; }
+
+    /* ── OBSERVATIONS EXTRAS ── */
+    .obs-section { padding: 0 28px 24px; }
+    .obs-label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 8px; display: block;
+    }
+    .obs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .obs-field label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+    .obs-field input, .obs-field textarea {
+      width: 100%; padding: 9px 12px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-family: 'Nunito', sans-serif; font-size: 13px; color: var(--ink);
+      transition: border-color 0.2s; outline: none; resize: vertical;
+    }
+    .obs-field input:focus, .obs-field textarea:focus { border-color: var(--rose); }
+    .obs-full { grid-column: 1/-1; }
+    .part-count-row { display: flex; align-items: center; gap: 12px; }
+    .part-count-row input[type="number"] { width: 80px; }
+
+    /* ── ERROR ── */
+    .error-banner {
+      display: none; background: #fff0f1;
+      border: 1px solid #fcc; border-radius: 10px;
+      padding: 10px 16px; font-size: 13px; color: #e63946;
+      margin: 0 28px 12px;
+    }
+    .error-banner.show { display: block; }
+
+    /* ── HISTORY ── */
+    .history-section { border-top: 1px solid var(--border); padding: 20px 28px 28px; }
+    .history-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .history-header-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; }
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      background: var(--parchment); border-radius: 12px;
+      padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px;
+      border-left: 4px solid var(--rose);
+    }
+    .history-item[data-cat="exploración"]   { border-left-color: var(--amber); }
+    .history-item[data-cat="arte"]          { border-left-color: #c77dff; }
+    .history-item[data-cat="motricidad"]    { border-left-color: var(--sage); }
+    .history-item[data-cat="lenguaje"]      { border-left-color: var(--sky); }
+    .history-item[data-cat="matemática"]    { border-left-color: var(--sun); }
+    .history-item[data-cat="socioafectivo"] { border-left-color: #f08080; }
+    .history-item[data-cat="rutina"]        { border-left-color: #a8c69f; }
+    .history-meta { flex: 1; }
+    .hi-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+    .hi-edu { font-size: 12px; font-weight: 700; color: var(--rose); }
+    .hi-cat-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px;
+      background: var(--rose); color: white; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .hi-sala { font-size: 11px; color: var(--muted); }
+    .hi-text {
+      font-size: 13px; color: var(--ink); margin-top: 4px; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .hi-extras { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .hi-time { font-size: 11px; color: #b0967c; margin-top: 4px; }
+    .hi-actions {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .hi-copy {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 15px; padding: 5px;
+      border-radius: 6px; transition: background 0.15s, color 0.15s;
+    }
+    .hi-copy:hover { background: var(--border); color: var(--rose); }
+    .no-history { font-size: 13px; color: #b0967c; text-align: center; padding: 14px 0; }
+
+    /* ── REPORT MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(61,43,31,0.5); z-index: 200;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--white); border-radius: 20px;
+      width: 100%; max-width: 680px; max-height: 88vh;
+      overflow-y: auto; padding: 32px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.25);
+    }
+    .modal h2 {
+      font-family: 'Lora', serif; font-size: 22px; color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .modal .modal-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .modal hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    .report-block { margin-bottom: 16px; }
+    .report-block h3 { font-size: 13px; font-weight: 700; color: var(--rose); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .report-block p, .report-block li { font-size: 14px; color: var(--ink); line-height: 1.6; }
+    .report-block ul { padding-left: 18px; }
+    .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: var(--white);
+      padding: 12px 24px; border-radius: 100px;
+      font-size: 13px; font-weight: 700;
+      opacity: 0; transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none; z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 28px; font-size: 11px; color: #b0907a; text-align: center; letter-spacing: 0.5px;
+    }
+
+    @media(max-width:540px){
+      .top-bar, .activity-strip, .mic-section, .transcript-section,
+      .obs-section, .history-section { padding-left: 16px; padding-right: 16px; }
+      .obs-grid { grid-template-columns: 1fr; }
+      .obs-full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🌱</div>
+    <div class="brand-text">
+      <h1>ParvuLog</h1>
+      <p>Bitácora de Aula</p>
+    </div>
+  </div>
+  <span class="byline">by Chiguin</span>
+</header>
+
+<div class="card">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <label>Educadora</label>
+    <select id="educadoraSelect">
+      <option value="">— Seleccionar educadora —</option>
+      <option>Educadora 1</option>
+      <option>Educadora 2</option>
+      <option>Educadora 3</option>
+      <option>Educadora 4</option>
+      <option>Educadora 5</option>
+    </select>
+    <label>Nivel / Sala</label>
+    <select id="nivelSelect">
+      <option value="">— Nivel —</option>
+      <option>Sala Cuna Menor</option>
+      <option>Sala Cuna Mayor</option>
+      <option>Medio Menor</option>
+      <option>Medio Mayor</option>
+      <option>Transición 1 (Pre-Kínder)</option>
+      <option>Transición 2 (Kínder)</option>
+    </select>
+    <div class="date-chip" id="dateChip">—</div>
+  </div>
+
+  <!-- ACTIVITY TYPE PILLS -->
+  <div class="activity-strip">
+    <label>Tipo de actividad</label>
+    <div class="pill-group" id="pillGroup">
+      <span class="pill" data-cat="exploración">🔍 Exploración</span>
+      <span class="pill" data-cat="arte">🎨 Arte</span>
+      <span class="pill" data-cat="motricidad">🤸 Motricidad</span>
+      <span class="pill" data-cat="lenguaje">📖 Lenguaje</span>
+      <span class="pill" data-cat="matemática">🔢 Matemática</span>
+      <span class="pill" data-cat="socioafectivo">💛 Socioafectivo</span>
+      <span class="pill" data-cat="rutina">🌅 Rutina</span>
+      <span class="pill" data-cat="otro">📝 Otro</span>
+    </div>
+  </div>
+
+  <!-- MIC -->
+  <div class="mic-section" id="micSection">
+    <div class="mic-ring" id="micRing">
+      <svg class="ring" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="45" stroke="#f5ebe0" stroke-width="3" fill="none"/>
+        <circle class="ring-path" id="ringPath" cx="55" cy="55" r="45"/>
+      </svg>
+      <button class="mic-btn" id="micBtn" title="Iniciar grabación">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white">
+          <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V20H9v2h6v-2h-2v-2.07A7 7 0 0 0 19 11h-2z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="wave" id="wave">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <p class="mic-status" id="micStatus">Presiona el micrófono para dictar</p>
+    <p class="mic-status" id="recordTimer">⏱ 00:00</p>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- TRANSCRIPT -->
+  <div class="transcript-section">
+    <div class="transcript-header">
+      <span>Descripción de la actividad</span>
+      <div class="transcript-actions">
+        <button class="btn-sm" id="copyBtn">📋 Copiar</button>
+        <button class="btn-sm primary" id="saveBtn">💾 Guardar</button>
+        <button class="btn-sm danger" id="clearBtn">🗑 Limpiar</button>
+      </div>
+    </div>
+    <div id="transcriptBox" contenteditable="true" spellcheck="true">
+      <span style="color:#b0967c;font-style:italic;">Describe o dicta lo que ocurrió en la actividad…</span>
+    </div>
+  </div>
+
+  <!-- EXTRAS -->
+  <div class="obs-section">
+    <span class="obs-label">Datos complementarios</span>
+    <div class="obs-grid">
+      <div class="obs-field">
+        <label>Nombre de la actividad</label>
+        <input type="text" id="actividadNombre" placeholder="Ej: Pintura libre con tempera"/>
+      </div>
+      <div class="obs-field part-count-row">
+        <div style="flex:1">
+          <label>N° de participantes</label>
+          <input type="number" id="participantes" min="0" max="60" placeholder="0"/>
+        </div>
+      </div>
+      <div class="obs-field obs-full">
+        <label>Observaciones adicionales / necesidades detectadas</label>
+        <textarea id="observaciones" rows="2" placeholder="Niños que requirieron apoyo, conductas observadas, materiales faltantes…"></textarea>
+      </div>
+      <div class="obs-field obs-full">
+        <label>Logros o aprendizajes esperados alcanzados</label>
+        <textarea id="logros" rows="2" placeholder="Aprendizajes que se evidenciaron durante la actividad…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-section">
+    <div class="history-header">
+      <span class="history-header-title">📒 Bitácora del día</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm sage" id="generateReportBtn">📊 Generar informe</button>
+        <button class="btn-sm" id="printHistoryBtn">🖨️ Imprimir todo</button>
+        <button class="btn-sm danger" id="clearHistoryBtn">🗑 Borrar todo</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList">
+      <p class="no-history">Aún no hay actividades registradas hoy.</p>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal">
+    <h2>📊 Informe Diario de Aula</h2>
+    <p class="modal-subtitle" id="reportSubtitle"></p>
+    <div id="reportContent"></div>
+    <div class="modal-actions">
+      <button class="btn-sm primary" id="downloadReportWordBtn">📝 Descargar Word</button>
+      <button class="btn-sm" id="printReportBtn">🖨️ Imprimir</button>
+      <button class="btn-sm danger" id="closeModalBtn">✕ Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<footer>ParvuLog · Bitácora de Aula · by Chiguin</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STATE ──
+  let history = JSON.parse(localStorage.getItem('parvuLogHistory') || '[]');
+  let recording = false;
+  let recognition = null;
+  let finalText = '';
+  let lastFinalPhrase = '';
+  let lastFinalTime = 0;
+  let timerInterval = null;
+  let secondsRecording = 0;
+  let lastTextTime = Date.now();
+  let stuckChecker = null;
+  let selectedCat = '';
+
+  // ── REFS ──
+  const micBtn = document.getElementById('micBtn');
+  const micRing = document.getElementById('micRing');
+  const micStatus = document.getElementById('micStatus');
+  const wave = document.getElementById('wave');
+  const transcriptBox = document.getElementById('transcriptBox');
+  const errorBanner = document.getElementById('errorBanner');
+  const historyList = document.getElementById('historyList');
+  const educadoraSelect = document.getElementById('educadoraSelect');
+  const nivelSelect = document.getElementById('nivelSelect');
+  const toast = document.getElementById('toast');
+  const dateChip = document.getElementById('dateChip');
+
+  // ── DATE ──
+  function updateDate() {
+    const d = new Date();
+    dateChip.textContent = d.toLocaleDateString('es-CL', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+  }
+  updateDate();
+
+  // ── PILLS ──
+  document.querySelectorAll('.pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      selectedCat = p.dataset.cat;
+    });
+  });
+
+  // ── SPEECH ──
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function setupRecognition() {
+    if (!SpeechRecognition) return null;
+    const r = new SpeechRecognition();
+    r.lang = 'es-CL';
+    r.continuous = true;
+    r.interimResults = false;
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const frase = e.results[i][0].transcript.trim();
+        if (e.results[i].isFinal) {
+          const ahora = Date.now();
+          const repetida = frase === lastFinalPhrase && (ahora - lastFinalTime) < 8000;
+          const yaEsta = finalText.trim().endsWith(frase);
+          if (!repetida && !yaEsta) {
+            finalText += frase + ' ';
+            lastFinalPhrase = frase;
+            lastFinalTime = ahora;
+          }
+        }
+      }
+      lastTextTime = Date.now();
+      transcriptBox.innerHTML = finalText ? '<span>' + escHTML(finalText) + '</span>' : '';
+    };
+    r.onerror = (e) => {
+      if (e.error === 'network') { showError('Conexión perdida con servicio de voz. Reintentando…'); try { r.stop(); } catch(_){} return; }
+      const msgs = { 'audio-capture':'No se detectó micrófono.', 'not-allowed':'Permiso de micrófono denegado.', 'no-speech':'No se detectó voz.', 'aborted':'Grabación cancelada.' };
+      showError(msgs[e.error] || 'Error: ' + e.error);
+      stopRecording();
+    };
+    r.onend = () => { if (recording) { try { r.start(); } catch(_){} } };
+    return r;
+  }
+
+  function startRecording() {
+    if (recording) return;
+    if (!SpeechRecognition) { showError('Tu navegador no soporta voz. Usa Chrome o Edge.'); return; }
+    hideError();
+    recording = true;
+    lastFinalPhrase = ''; lastFinalTime = 0; secondsRecording = 0;
+    document.getElementById('recordTimer').textContent = '⏱ 00:00';
+    timerInterval = setInterval(() => {
+      secondsRecording++;
+      const m = String(Math.floor(secondsRecording/60)).padStart(2,'0');
+      const s = String(secondsRecording%60).padStart(2,'0');
+      document.getElementById('recordTimer').textContent = `⏱ ${m}:${s}`;
+    }, 1000);
+    const current = transcriptBox.innerText.trim();
+    finalText = (current === 'Describe o dicta lo que ocurrió en la actividad…' ? '' : current + ' ');
+    transcriptBox.innerHTML = finalText ? '<span>' + escHTML(finalText) + '</span>' : '';
+    recognition = setupRecognition();
+    recognition.start();
+    lastTextTime = Date.now();
+    stuckChecker = setInterval(() => {
+      if (!recording || !recognition) return;
+      if ((Date.now() - lastTextTime)/1000 > 60 && finalText.length > 0) {
+        showError('🔄 Sin respuesta. Reconectando…');
+        try { recognition.stop(); } catch(_){}
+        lastTextTime = Date.now();
+      }
+    }, 5000);
+    micBtn.classList.add('recording');
+    micRing.classList.add('recording');
+    wave.classList.add('show','rec');
+    micStatus.textContent = 'Escuchando… hable ahora';
+    micStatus.classList.add('active');
+  }
+
+  function stopRecording() {
+    recording = false;
+    clearInterval(timerInterval); clearInterval(stuckChecker);
+    timerInterval = null; stuckChecker = null;
+    if (recognition) { try { recognition.stop(); } catch(_){} recognition = null; }
+    micBtn.classList.remove('recording');
+    micRing.classList.remove('recording');
+    wave.classList.remove('show','rec');
+    micStatus.textContent = 'Presiona el micrófono para dictar';
+    micStatus.classList.remove('active');
+    const text = transcriptBox.innerText.trim();
+    if (text && text !== 'Describe o dicta lo que ocurrió en la actividad…')
+      transcriptBox.innerHTML = escHTML(text);
+  }
+
+  micBtn.addEventListener('click', () => recording ? stopRecording() : startRecording());
+
+  // ── COPY / CLEAR ──
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const t = transcriptBox.innerText.trim();
+    if (!t || t.includes('Describe o dicta')) { showToast('No hay texto para copiar.'); return; }
+    navigator.clipboard.writeText(t).then(() => showToast('✓ Texto copiado'));
+  });
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (recording) stopRecording();
+    finalText = '';
+    transcriptBox.innerHTML = '<span style="color:#b0967c;font-style:italic;">Describe o dicta lo que ocurrió en la actividad…</span>';
+    document.getElementById('actividadNombre').value = '';
+    document.getElementById('participantes').value = '';
+    document.getElementById('observaciones').value = '';
+    document.getElementById('logros').value = '';
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    selectedCat = '';
+    hideError();
+  });
+
+  // ── SAVE ──
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const text = transcriptBox.innerText.trim();
+    if (!text || text.includes('Describe o dicta')) { showToast('Dicta o escribe la descripción primero.'); return; }
+    const educadora = educadoraSelect.value || 'Educadora sin especificar';
+    const nivel = nivelSelect.value || 'Nivel sin especificar';
+    const actNombre = document.getElementById('actividadNombre').value.trim() || 'Actividad sin título';
+    const participantes = document.getElementById('participantes').value || '—';
+    const observaciones = document.getElementById('observaciones').value.trim();
+    const logros = document.getElementById('logros').value.trim();
+    const entry = {
+      id: Date.now(),
+      educadora, nivel, cat: selectedCat || 'otro',
+      actNombre, participantes, text, observaciones, logros,
+      time: new Date().toLocaleString('es-CL', { dateStyle:'short', timeStyle:'short' }),
+      date: new Date().toLocaleDateString('es-CL')
+    };
+    history.unshift(entry);
+    if (history.length > 40) history = history.slice(0, 40);
+    localStorage.setItem('parvuLogHistory', JSON.stringify(history));
+    renderHistory();
+    showToast('✅ Actividad guardada en la bitácora');
+    // reset
+    finalText = '';
+    transcriptBox.innerHTML = '<span style="color:#b0967c;font-style:italic;">Describe o dicta lo que ocurrió en la actividad…</span>';
+    document.getElementById('actividadNombre').value = '';
+    document.getElementById('participantes').value = '';
+    document.getElementById('observaciones').value = '';
+    document.getElementById('logros').value = '';
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    selectedCat = '';
+  });
+
+  // ── RENDER HISTORY ──
+  function catLabel(cat) {
+    const map = { exploración:'🔍 Exploración', arte:'🎨 Arte', motricidad:'🤸 Motricidad',
+      lenguaje:'📖 Lenguaje', matemática:'🔢 Matemática', socioafectivo:'💛 Socioafectivo',
+      rutina:'🌅 Rutina', otro:'📝 Otro' };
+    return map[cat] || cat;
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      historyList.innerHTML = '<p class="no-history">Aún no hay actividades registradas hoy.</p>'; return;
+    }
+    historyList.innerHTML = history.map(e => `
+      <div class="history-item" data-cat="${escHTML(e.cat)}">
+        <div class="history-meta">
+          <div class="hi-top">
+            <span class="hi-edu">${escHTML(e.educadora)}</span>
+            <span class="hi-cat-badge" style="background:${catColor(e.cat)}">${catLabel(e.cat)}</span>
+            <span class="hi-sala">📍 ${escHTML(e.nivel)}</span>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#3d2b1f;margin-top:2px;">${escHTML(e.actNombre)}</div>
+          <div class="hi-text">${escHTML(e.text)}</div>
+          ${e.observaciones ? `<div class="hi-extras">⚠️ ${escHTML(e.observaciones)}</div>` : ''}
+          ${e.logros ? `<div class="hi-extras">⭐ ${escHTML(e.logros)}</div>` : ''}
+          <div class="hi-time">🕐 ${e.time} · 👥 ${e.participantes} niños</div>
+        </div>
+        <div class="hi-actions">
+          <button class="hi-copy" title="Copiar" onclick="copyEntry(${e.id})">📋</button>
+          <button class="hi-copy" title="Imprimir" onclick="printEntry(${e.id})">🖨️</button>
+          <button class="hi-copy" title="Exportar Word" onclick="exportEntryWord(${e.id})">📝</button>
+          <button class="hi-copy" title="Editar" onclick="editEntry(${e.id})">✏️</button>
+          <button class="hi-copy" title="Borrar" onclick="deleteEntry(${e.id})">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function catColor(cat) {
+    const map = { exploración:'#f4a261', arte:'#c77dff', motricidad:'#81b29a',
+      lenguaje:'#5fa8d3', matemática:'#c9a000', socioafectivo:'#f08080',
+      rutina:'#6fa085', otro:'#8a7060' };
+    return map[cat] || '#e07a5f';
+  }
+
+  // ── ENTRY ACTIONS ──
+  window.copyEntry = function(id) {
+    const e = history.find(x => x.id === id); if (!e) return;
+    const full = `Educadora: ${e.educadora}\nNivel: ${e.nivel}\nActividad: ${e.actNombre}\nCategoría: ${catLabel(e.cat)}\nFecha: ${e.time}\nParticipantes: ${e.participantes}\n\n${e.text}${e.observaciones?'\n\nObservaciones: '+e.observaciones:''}${e.logros?'\n\nLogros: '+e.logros:''}`;
+    navigator.clipboard.writeText(full).then(() => showToast('✓ Copiado'));
+  };
+  window.editEntry = function(id) {
+    const e = history.find(x => x.id === id); if (!e) return;
+    educadoraSelect.value = e.educadora;
+    nivelSelect.value = e.nivel;
+    transcriptBox.innerHTML = escHTML(e.text);
+    finalText = e.text + ' ';
+    document.getElementById('actividadNombre').value = e.actNombre;
+    document.getElementById('participantes').value = e.participantes === '—' ? '' : e.participantes;
+    document.getElementById('observaciones').value = e.observaciones || '';
+    document.getElementById('logros').value = e.logros || '';
+    document.querySelectorAll('.pill').forEach(p => { p.classList.remove('active'); if (p.dataset.cat === e.cat) p.classList.add('active'); });
+    selectedCat = e.cat;
+    history = history.filter(x => x.id !== id);
+    localStorage.setItem('parvuLogHistory', JSON.stringify(history));
+    renderHistory();
+    showToast('✏️ Cargado para editar');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  window.deleteEntry = function(id) {
+    if (!confirm('¿Borrar esta entrada de la bitácora?')) return;
+    history = history.filter(x => x.id !== id);
+    localStorage.setItem('parvuLogHistory', JSON.stringify(history));
+    renderHistory();
+    showToast('🗑️ Entrada eliminada');
+  };
+  window.printEntry = function(id) {
+    const e = history.find(x => x.id === id); if (!e) return;
+    const w = window.open('', '_blank');
+    w.document.write(`<html><head><title>Bitácora ParvuLog</title>
+      <style>body{font-family:Arial;padding:32px;max-width:680px}h2{color:#e07a5f}hr{border:none;border-top:1px solid #eee;margin:12px 0}.badge{display:inline-block;background:#e07a5f;color:white;padding:2px 10px;border-radius:20px;font-size:12px;margin-bottom:8px}</style>
+      </head><body>
+      <h2>${e.actNombre}</h2>
+      <span class="badge">${catLabel(e.cat)}</span>
+      <p><strong>Educadora:</strong> ${e.educadora}</p>
+      <p><strong>Nivel / Sala:</strong> ${e.nivel}</p>
+      <p><strong>Fecha:</strong> ${e.time}</p>
+      <p><strong>Participantes:</strong> ${e.participantes}</p>
+      <hr>
+      <p style="white-space:pre-wrap;">${e.text}</p>
+      ${e.logros ? `<hr><p><strong>Logros:</strong> ${e.logros}</p>` : ''}
+      ${e.observaciones ? `<p><strong>Observaciones:</strong> ${e.observaciones}</p>` : ''}
+      <hr><p style="font-size:11px;color:#aaa">ParvuLog · by Chiguin</p>
+      </body></html>`);
+    w.document.close(); w.print();
+  };
+  window.exportEntryWord = async function(id) {
+    const e = history.find(x => x.id === id); if (!e) return;
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
+    const doc = new Document({ sections:[{ children:[
+      new Paragraph({ children:[new TextRun({ text:'Bitácora ParvuLog — Actividad', bold:true, size:32 })]}),
+      new Paragraph(''),
+      new Paragraph(`Actividad: ${e.actNombre}`),
+      new Paragraph(`Categoría: ${catLabel(e.cat)}`),
+      new Paragraph(`Educadora: ${e.educadora}`),
+      new Paragraph(`Nivel / Sala: ${e.nivel}`),
+      new Paragraph(`Fecha: ${e.time}`),
+      new Paragraph(`Participantes: ${e.participantes}`),
+      new Paragraph(''),
+      new Paragraph({ children:[new TextRun({ text:'Descripción:', bold:true })]}),
+      new Paragraph({ children:[new TextRun({ text: e.text, size:24 })]}),
+      new Paragraph(''),
+      ...(e.logros ? [new Paragraph({ children:[new TextRun({ text:'Logros / Aprendizajes:', bold:true })]}), new Paragraph(e.logros), new Paragraph('')] : []),
+      ...(e.observaciones ? [new Paragraph({ children:[new TextRun({ text:'Observaciones / Necesidades:', bold:true })]}), new Paragraph(e.observaciones), new Paragraph('')] : []),
+      new Paragraph({ children:[new TextRun({ text:'by Chiguin', italics:true, size:18 })]})
+    ]}]});
+    const blob = await Packer.toBlob(doc);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Bitacora_${e.actNombre.replace(/\s+/g,'_')}.docx`;
+    a.click();
+    showToast('📝 Word descargado');
+  };
+
+  // ── CLEAR HISTORY ──
+  document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+    if (!confirm('¿Borrar toda la bitácora de hoy?')) return;
+    history = [];
+    localStorage.removeItem('parvuLogHistory');
+    renderHistory();
+    showToast('✓ Bitácora limpiada');
+  });
+
+  // ── PRINT ALL ──
+  document.getElementById('printHistoryBtn').addEventListener('click', () => {
+    if (!history.length) { showToast('No hay entradas para imprimir.'); return; }
+    let html = `<html><head><title>Bitácora ParvuLog</title>
+      <style>body{font-family:Arial;padding:32px;max-width:760px}h1{color:#e07a5f}h3{color:#e07a5f;margin-top:20px}.badge{display:inline-block;background:#e07a5f;color:white;padding:2px 10px;border-radius:20px;font-size:12px}hr{border:none;border-top:1px solid #eee;margin:12px 0}</style>
+      </head><body><h1>Bitácora Diaria · ParvuLog</h1><hr>`;
+    history.forEach(e => {
+      html += `<h3>${e.actNombre}</h3><span class="badge">${catLabel(e.cat)}</span>
+        <p><strong>Educadora:</strong> ${e.educadora} | <strong>Nivel:</strong> ${e.nivel} | <strong>Participantes:</strong> ${e.participantes}</p>
+        <p><strong>Fecha:</strong> ${e.time}</p>
+        <p style="white-space:pre-wrap;margin-top:8px">${e.text}</p>
+        ${e.logros ? `<p><strong>Logros:</strong> ${e.logros}</p>` : ''}
+        ${e.observaciones ? `<p><strong>Obs:</strong> ${e.observaciones}</p>` : ''}
+        <hr>`;
+    });
+    html += `<p style="font-size:11px;color:#aaa">ParvuLog · by Chiguin</p></body></html>`;
+    const w = window.open('', '_blank');
+    w.document.write(html); w.document.close(); w.print();
+  });
+
+  // ── GENERATE REPORT ──
+  document.getElementById('generateReportBtn').addEventListener('click', () => {
+    if (!history.length) { showToast('No hay actividades para generar un informe.'); return; }
+
+    const today = new Date().toLocaleDateString('es-CL', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
+    const educadoras = [...new Set(history.map(e => e.educadora))];
+    const niveles = [...new Set(history.map(e => e.nivel))];
+    const totalActs = history.length;
+    const catCounts = {};
+    let totalNinos = 0;
+    history.forEach(e => {
+      catCounts[e.cat] = (catCounts[e.cat] || 0) + 1;
+      const n = parseInt(e.participantes); if (!isNaN(n)) totalNinos += n;
+    });
+    const catSummary = Object.entries(catCounts)
+      .sort((a,b) => b[1]-a[1])
+      .map(([cat, cnt]) => `${catLabel(cat)}: ${cnt} actividad${cnt > 1?'es':''}`)
+      .join(', ');
+
+    const allLogros = history.filter(e => e.logros).map(e => `<li><strong>${escHTML(e.actNombre)}:</strong> ${escHTML(e.logros)}</li>`).join('');
+    const allObs = history.filter(e => e.observaciones).map(e => `<li><strong>${escHTML(e.actNombre)}:</strong> ${escHTML(e.observaciones)}</li>`).join('');
+    const actsList = history.map(e => `<li><strong>${escHTML(e.actNombre)}</strong> (${catLabel(e.cat)}) · ${e.time} · ${e.participantes} niños</li>`).join('');
+
+    document.getElementById('reportSubtitle').textContent = `${today} · ${educadoras.join(', ')} · ${niveles.join(', ')}`;
+    document.getElementById('reportContent').innerHTML = `
+      <div class="report-block">
+        <h3>Resumen del día</h3>
+        <p>Se registraron <strong>${totalActs}</strong> actividades con un total aproximado de <strong>${totalNinos}</strong> participaciones de niños. Áreas trabajadas: ${catSummary}.</p>
+      </div>
+      <hr>
+      <div class="report-block">
+        <h3>Actividades realizadas</h3>
+        <ul>${actsList}</ul>
+      </div>
+      ${allLogros ? `<hr><div class="report-block"><h3>Logros y aprendizajes evidenciados</h3><ul>${allLogros}</ul></div>` : ''}
+      ${allObs ? `<hr><div class="report-block"><h3>Observaciones y necesidades detectadas</h3><ul>${allObs}</ul></div>` : ''}
+      <hr>
+      <div class="report-block">
+        <h3>Descripción de actividades</h3>
+        ${history.map(e => `<p style="margin-bottom:10px"><strong>${escHTML(e.actNombre)}</strong><br>${escHTML(e.text)}</p>`).join('')}
+      </div>
+    `;
+    document.getElementById('reportModal').classList.add('show');
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', () => {
+    document.getElementById('reportModal').classList.remove('show');
+  });
+  document.getElementById('reportModal').addEventListener('click', function(ev) {
+    if (ev.target === this) this.classList.remove('show');
+  });
+
+  document.getElementById('printReportBtn').addEventListener('click', () => {
+    const sub = document.getElementById('reportSubtitle').textContent;
+    const content = document.getElementById('reportContent').innerHTML;
+    const w = window.open('', '_blank');
+    w.document.write(`<html><head><title>Informe ParvuLog</title>
+      <style>body{font-family:Arial;padding:32px;max-width:760px}h1{color:#e07a5f}h2{color:#e07a5f;font-size:15px;text-transform:uppercase;letter-spacing:1px;margin-top:20px}hr{border:none;border-top:1px solid #eee;margin:10px 0}ul{padding-left:18px}li{margin-bottom:6px}</style>
+      </head><body>
+      <h1>📊 Informe Diario de Aula</h1>
+      <p style="color:#888;margin-bottom:20px">${sub}</p>
+      ${content.replace(/class="report-block"/g,'').replace(/<h3>/g,'<h2>').replace(/<\/h3>/g,'</h2>')}
+      <hr><p style="font-size:11px;color:#aaa">ParvuLog · Bitácora de Aula · by Chiguin</p>
+      </body></html>`);
+    w.document.close(); w.print();
+  });
+
+  document.getElementById('downloadReportWordBtn').addEventListener('click', async () => {
+    const { Document, Packer, Paragraph, TextRun } = docx;
+    const today = new Date().toLocaleDateString('es-CL', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
+    const sub = document.getElementById('reportSubtitle').textContent;
+
+    const paras = [
+      new Paragraph({ children:[new TextRun({ text:'Informe Diario de Aula — ParvuLog', bold:true, size:36 })]}),
+      new Paragraph({ children:[new TextRun({ text: sub, italics:true, size:22 })]}),
+      new Paragraph(''),
+    ];
+
+    history.forEach(e => {
+      paras.push(new Paragraph({ children:[new TextRun({ text: e.actNombre, bold:true, size:26 })]}));
+      paras.push(new Paragraph(`Categoría: ${catLabel(e.cat)} | Participantes: ${e.participantes} | ${e.time}`));
+      paras.push(new Paragraph({ children:[new TextRun({ text: e.text, size:22 })]}));
+      if (e.logros) paras.push(new Paragraph(`Logros: ${e.logros}`));
+      if (e.observaciones) paras.push(new Paragraph(`Observaciones: ${e.observaciones}`));
+      paras.push(new Paragraph(''));
+    });
+    paras.push(new Paragraph({ children:[new TextRun({ text:'by Chiguin', italics:true, size:18 })]}));
+
+    const doc = new Document({ sections:[{ children: paras }]});
+    const blob = await Packer.toBlob(doc);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Informe_ParvuLog_${new Date().toLocaleDateString('es-CL').replace(/\//g,'-')}.docx`;
+    a.click();
+    showToast('📝 Informe Word descargado');
+  });
+
+  // ── UTILS ──
+  function escHTML(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+  function showError(msg) { errorBanner.textContent = '⚠ ' + msg; errorBanner.classList.add('show'); }
+  function hideError() { errorBanner.classList.remove('show'); }
+
+  renderHistory();
+</script>
+</body>
+</html>
