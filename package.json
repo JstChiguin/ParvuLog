@@ -1,0 +1,19 @@
+{
+  "name": "parvulog",
+  "version": "1.0.0",
+  "description": "Bitácora de aula para educadoras de párvulos",
+  "author": "Chiguin <216095503+JstChiguin@users.noreply.github.com> (https://chiguin.com)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "construir": "npm run test:unidad && node scripts/construir.mjs",
+    "iniciar": "node scripts/construir.mjs && node scripts/servidor.mjs dist",
+    "test": "npm run test:unidad && npm run test:navegador",
+    "test:unidad": "node --test \"pruebas/unidad/*.test.js\"",
+    "test:navegador": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0"
+  }
+}
