@@ -2,7 +2,11 @@
 
 ParvuLog es una aplicación web para educadoras de párvulos y equipos educativos que necesitan sistematizar las actividades de la jornada mediante voz o texto.
 
-Versión actual: **v1.0.0** · [Abrir la aplicación](https://jstchiguin.github.io/ParvuLog/)
+Versión actual: **v1.0.0**
+
+**Aplicación:** https://parvulog.chiguin.com
+
+Dirección alternativa (GitHub Pages): https://jstchiguin.github.io/ParvuLog/
 
 ## Funcionalidades
 
@@ -42,6 +46,10 @@ Todo ocurre en tu equipo. El archivo se restaura con **Importar respaldo**.
 
 Después de actualizar, la bitácora muestra los registros del día; los anteriores están en **Todas las fechas**.
 
+### Pasar los registros a la dirección oficial
+
+Cada dirección guarda sus propios datos. Si registraste en la dirección alternativa, exporta allí el respaldo e impórtalo en https://parvulog.chiguin.com.
+
 ## Arquitectura
 
 ```
@@ -79,7 +87,7 @@ Ejecuta las pruebas unitarias y de integridad, y las de navegador en tamaños de
 ## Auditoría de una publicación
 
 ```
-npm run auditar -- https://jstchiguin.github.io/ParvuLog/
+npm run auditar -- https://parvulog.chiguin.com/
 ```
 
 Recorre la aplicación publicada con datos ficticios, en un perfil temporal, y revisa funcionamiento, firma, favicon, enlaces, solicitudes externas y cabeceras.
@@ -88,6 +96,8 @@ Recorre la aplicación publicada con datos ficticios, en un perfil temporal, y r
 
 | Ajuste | Valor |
 |---|---|
+| Dominio | `parvulog.chiguin.com` |
+| Rama de producción | `main` |
 | Comando de compilación | `npm run construir` |
 | Directorio de salida | `dist` |
 
