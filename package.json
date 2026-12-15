@@ -10,7 +10,8 @@
     "iniciar": "node scripts/construir.mjs && node scripts/servidor.mjs dist",
     "test": "npm run test:unidad && npm run test:navegador",
     "test:unidad": "node --test \"pruebas/unidad/*.test.js\"",
-    "test:navegador": "playwright test"
+    "test:navegador": "playwright test",
+    "auditar": "node scripts/auditar.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
