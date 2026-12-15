@@ -2,7 +2,7 @@
 
 ParvuLog es una aplicación web para educadoras de párvulos y equipos educativos que necesitan sistematizar las actividades de la jornada mediante voz o texto.
 
-Versión actual: **v1.0.0**
+Versión actual: **v1.0.0** · [Abrir la aplicación](https://jstchiguin.github.io/ParvuLog/)
 
 ## Funcionalidades
 
@@ -21,6 +21,26 @@ Versión actual: **v1.0.0**
 - El **dictado depende del navegador**: el audio puede enviarse a su proveedor para transcribirlo. No es un procesamiento necesariamente local.
 - Evita registrar nombres, RUT, diagnósticos u otra información que identifique a niñas, niños o familias.
 - Cada dirección web tiene su propio almacenamiento. Para pasar de una dirección a otra, exporta un respaldo en la antigua e impórtalo en la nueva.
+
+## Respaldo y restauración
+
+**Exportar:** en la bitácora, presiona **Exportar respaldo**. Se descarga un archivo `respaldo-parvulog-AAAA-MM-DD.json` con todos los registros.
+
+**Restaurar:** presiona **Importar respaldo** y elige el archivo. Se valida antes de usarlo, se pide confirmación y solo se agregan los registros que faltan: no se sobrescribe ni se elimina ninguno.
+
+El archivo **no va cifrado**. Guárdalo en un lugar privado, fuera de repositorios y de carpetas sincronizadas que otras personas puedan ver.
+
+### Respaldar desde una versión anterior a la 1.0.0
+
+Las versiones anteriores no tienen botón de exportación y conservan como máximo 40 registros. En el navegador y equipo donde registraste, abre la aplicación, entra en la consola de desarrollo (F12) y ejecuta:
+
+```js
+(()=>{const d=localStorage.getItem('parvuLogHistory');if(!d){alert('No hay registros en este navegador');return}const b=new Blob([JSON.stringify({aplicacion:'ParvuLog',formato:1,registros:JSON.parse(d)},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='respaldo-parvulog-antes-de-actualizar.json';a.click()})()
+```
+
+Todo ocurre en tu equipo. El archivo se restaura con **Importar respaldo**.
+
+Después de actualizar, la bitácora muestra los registros del día; los anteriores están en **Todas las fechas**.
 
 ## Arquitectura
 
@@ -55,6 +75,14 @@ npm test
 ```
 
 Ejecuta las pruebas unitarias y de integridad, y las de navegador en tamaños de escritorio y móvil. En local utilizan Microsoft Edge instalado; en CI, Chromium.
+
+## Auditoría de una publicación
+
+```
+npm run auditar -- https://jstchiguin.github.io/ParvuLog/
+```
+
+Recorre la aplicación publicada con datos ficticios, en un perfil temporal, y revisa funcionamiento, firma, favicon, enlaces, solicitudes externas y cabeceras.
 
 ## Publicación en Cloudflare Pages
 
